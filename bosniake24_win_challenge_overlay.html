@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOSNIAKE24 Win Challenge Overlay</title>
+<style>
+  :root { --purple:#8b5cf6; --green:#77d34b; --bg:rgba(15,15,19,.94); --muted:#a9a9b4; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; width:100%; height:100%; background:transparent; overflow:hidden; font-family:Arial,Helvetica,sans-serif; }
+  #overlay { position:absolute; top:34px; left:34px; width:410px; color:#fff; filter:drop-shadow(0 5px 16px rgba(0,0,0,.35)); }
+  .top { background:var(--green); color:#10140d; border-radius:9px 9px 0 0; padding:11px 15px 10px; display:flex; align-items:center; justify-content:space-between; font-weight:900; letter-spacing:1.2px; font-size:18px; }
+  .top small { font-size:13px; letter-spacing:.6px; }
+  .body { background:var(--bg); border:1px solid rgba(255,255,255,.13); border-top:0; padding:12px 13px 10px; border-radius:0 0 9px 9px; }
+  .players { font-size:12px; color:#e4e4e7; font-weight:800; letter-spacing:1.05px; margin:0 0 10px 1px; }
+  .game { display:grid; grid-template-columns:37px 1fr auto; align-items:center; gap:10px; min-height:43px; border-top:1px solid rgba(255,255,255,.09); }
+  .mark { width:31px; height:31px; display:flex; align-items:center; justify-content:center; border-radius:7px; color:#fff; font-size:15px; font-weight:1000; letter-spacing:-1px; border:1px solid rgba(255,255,255,.22); text-shadow:0 1px 3px #000; }
+  .lol {background:linear-gradient(135deg,#a77b32,#202b42 70%);}
+  .valo {background:linear-gradient(135deg,#ff4655,#681d2a);}
+  .ow {background:linear-gradient(135deg,#f3a43b,#6c4a26);}
+  .dbd {background:linear-gradient(135deg,#dedede,#353535); color:#151515;}
+  .fort {background:linear-gradient(135deg,#7c6de2,#2a2258);}
+  .fall {background:linear-gradient(135deg,#ff70b8,#614ce0);}
+  .hl {background:linear-gradient(135deg,#4dc6a5,#145b64);}
+  .r6 {background:linear-gradient(135deg,#b9c3cf,#394453); color:#111;}
+  .name { font-size:14px; font-weight:800; line-height:1.15; }
+  .sub { font-size:10px; color:var(--muted); margin-top:3px; letter-spacing:.45px; font-weight:700; }
+  .score { font-size:17px; font-weight:900; font-variant-numeric:tabular-nums; min-width:48px; text-align:right; }
+  .footer { display:flex; align-items:center; justify-content:space-between; border-top:1px solid rgba(255,255,255,.12); margin-top:7px; padding-top:10px; }
+  #timer { font-size:23px; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:.5px; }
+  #status { font-size:10px; font-weight:900; color:var(--green); letter-spacing:1px; }
+  #edit { display:none; position:absolute; top:34px; left:465px; width:350px; max-height:92vh; overflow:auto; background:rgba(12,12,16,.97); color:white; border:1px solid var(--purple); border-radius:10px; padding:13px; font-size:12px; }
+  body.editing #edit { display:block; }
+  .editTitle {font-weight:900; color:#c4a7ff; letter-spacing:1px; margin-bottom:8px;}
+  .editrow {display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; border-top:1px solid #333;}
+  .editrow span {flex:1; font-weight:700;}
+  button { border:0; border-radius:5px; padding:6px 10px; margin-left:4px; background:#282431; color:#fff; font-weight:900; cursor:pointer; }
+  button:hover {background:#554078;}
+  .mainbtn {background:var(--purple);}
+  .hint {color:#b5b5bf; line-height:1.45; margin-top:9px;}
+  @media (max-width:900px) { #overlay {transform:scale(.8); transform-origin:top left;} }
+</style>
+</head>
+<body>
+<div id="overlay">
+  <div class="top"><span>WIN-CHALLENGE</span><small id="total">0/34 WINS</small></div>
+  <div class="body">
+    <div class="players">PLAYERS&nbsp; BOSNIAKE · TOM · SEAN</div>
+    <div id="games"></div>
+    <div class="footer"><div id="timer">00:00:00</div><div id="status">● LIVE</div></div>
+  </div>
+</div>
+<div id="edit">
+  <div class="editTitle">BOSNIAKE24 · LIVE CONTROLS</div>
+  <div id="controls"></div>
+  <div class="editrow">
+    <span>Stream-Timer</span>
+    <button class="mainbtn" onclick="toggleTimer()" id="timerBtn">PAUSE</button>
+    <button onclick="resetTimer()">RESET</button>
+  </div>
+  <div class="editrow">
+    <span>Overlay</span>
+    <button onclick="resetScores()">ALLE ZURÜCKSETZEN</button>
+  </div>
+  <div class="hint">Steuerung in OBS: Rechtsklick auf die Browser-Quelle → „Interagieren“. Taste <b>E</b> blendet dieses Bedienfeld ein/aus. Nach dem Ändern erneut <b>E</b> drücken, damit nur das Overlay sichtbar ist.</div>
+</div>
+<script>
+const games = [
+ {id:'lol', name:'League of Legends', detail:'B2B', target:2, mark:'LoL', cls:'lol'},
+ {id:'valo', name:'Valorant', detail:'B2B', target:2, mark:'V', cls:'valo'},
+ {id:'ow', name:'Overwatch', detail:'', target:2, mark:'OW', cls:'ow'},
+ {id:'dbd', name:'Dead by Daylight', detail:'Triple Survivor Escape', target:2, mark:'DBD', cls:'dbd'},
+ {id:'fort', name:'Fortnite', detail:'Ranked Builds', target:2, mark:'F', cls:'fort'},
+ {id:'fall', name:'Fall Guys', detail:'', target:2, mark:'FG', cls:'fall'},
+ {id:'hl', name:'Higher or Lower', detail:'20 Score', target:20, mark:'H/L', cls:'hl'},
+ {id:'r6', name:'Rainbow Six Siege', detail:'', target:2, mark:'R6', cls:'r6'}
+];
+const scores = Object.fromEntries(games.map(g=>[g.id,0]));
+let seconds=0, running=true;
+const pad=n=>String(n).padStart(2,'0');
+function timeString(){return `${pad(Math.floor(seconds/3600))}:${pad(Math.floor(seconds/60)%60)}:${pad(seconds%60)}`;}
+function render(){
+ const gamesEl=document.getElementById('games');
+ gamesEl.innerHTML=games.map(g=>`<div class="game">
+  <div class="mark ${g.cls}">${g.mark}</div>
+  <div><div class="name">${g.name}</div>${g.detail?`<div class="sub">${g.detail}</div>`:''}</div>
+  <div class="score">${scores[g.id]}/${g.target}</div>
+ </div>`).join('');
+ const total=games.reduce((s,g)=>s+scores[g.id],0);
+ const max=games.reduce((s,g)=>s+g.target,0);
+ document.getElementById('total').textContent=`${total}/${max} WINS`;
+ document.getElementById('timer').textContent=timeString();
+ document.getElementById('status').textContent=running?'● LIVE':'Ⅱ PAUSED';
+ document.getElementById('status').style.color=running?'var(--green)':'#f6c453';
+ document.getElementById('timerBtn').textContent=running?'PAUSE':'RESUME';
+ document.getElementById('controls').innerHTML=games.map(g=>`<div class="editrow"><span>${g.name} (${scores[g.id]}/${g.target})</span><button onclick="change('${g.id}',-1)">−</button><button class="mainbtn" onclick="change('${g.id}',1)">+1</button></div>`).join('');
+}
+function change(id,delta){const g=games.find(x=>x.id===id);scores[id]=Math.max(0,Math.min(g.target,scores[id]+delta));render();}
+function toggleTimer(){running=!running;render();}
+function resetTimer(){seconds=0;render();}
+function resetScores(){games.forEach(g=>scores[g.id]=0);render();}
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e' && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName))document.body.classList.toggle('editing');});
+setInterval(()=>{if(running){seconds++;document.getElementById('timer').textContent=timeString();}},1000);
+render();
+</script>
+</body>
+</html>
